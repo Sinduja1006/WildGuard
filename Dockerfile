@@ -1,4 +1,4 @@
-﻿FROM node:20-slim AS frontend
+FROM node:20-slim AS frontend
 WORKDIR /frontend
 COPY frontend/package*.json ./
 RUN npm ci
@@ -15,4 +15,5 @@ COPY --from=frontend /frontend/dist ./frontend_dist
 ENV WILDGUARD_DATA_DIR=/var/data
 RUN mkdir -p /var/data
 EXPOSE 8000
-CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["sh", "-c", "uvicorn main:app --host 0.0.0.0 --port ${PORT:-10000}"]
+
