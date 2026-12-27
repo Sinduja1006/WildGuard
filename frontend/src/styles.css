@@ -1,0 +1,28 @@
+@import url("https://fonts.googleapis.com/css2?family=Manrope:wght@700;800&family=DM+Sans:wght@400;500;700&display=swap");
+*{box-sizing:border-box}
+body{margin:0;background:#f8f6ef;color:#1c2721;font:16px/1.5 "DM Sans",sans-serif}
+h1,h2,h3,nav b,strong{font-family:Manrope,sans-serif;line-height:1.15;margin:0 0 8px}
+nav{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:12px 5vw;background:#0e261a;color:#fff}
+nav b{margin:0 auto 0 0;font-size:1.3rem}
+button{font:inherit;border:1px solid #2f6b4a;background:transparent;color:inherit;border-radius:6px;padding:8px 14px;cursor:pointer}
+button[aria-current=true]{background:#2f6b4a;color:#fff}
+.go{background:#d9a13b;border-color:#d9a13b;color:#14210f;font-weight:700}
+header{min-height:68vh;display:flex;align-items:end;padding:8vw 5vw;color:#fff;background:linear-gradient(0deg,#0e261af2,#0e261a40),url(/hero.jpg) center/cover,#1f4a32}
+header h1{font-size:clamp(2.4rem,6vw,5rem)}
+header p{max-width:52ch}
+main,.stats{padding:32px 5vw}
+.stats{display:flex;gap:56px;flex-wrap:wrap}
+.stats strong{display:block;font-size:3rem;color:#1f5138}
+.split{display:grid;grid-template-columns:minmax(260px,360px) 1fr;gap:40px}
+@media(max-width:760px){.split{grid-template-columns:1fr}}
+label{display:block;margin-bottom:14px;font-weight:500}
+input{display:block;width:100%;padding:9px;border:1px solid #b9c5b6;border-radius:6px;font:inherit;background:#fff;color:#1c2721}
+img{max-width:100%;border-radius:8px}
+.frame{position:relative;overflow:hidden}.frame i{position:absolute;left:0;right:0;height:3px;background:#d9a13b}
+article,li,.profile{display:flex;gap:20px;flex-wrap:wrap;padding:18px 0;border-bottom:1px solid #d5ddd0}
+article>img,li img{width:220px;object-fit:cover}
+.profile img{width:min(420px,100%)}
+ol{list-style:none;padding:0 0 0 20px;border-left:3px solid #8aa88c}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px}
+.candidate{display:flex;gap:12px;align-items:center;margin-bottom:8px}.candidate img{width:90px}
+.error{background:#fbe6c4;padding:12px 5vw;margin:0}

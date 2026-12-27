@@ -1,0 +1,66 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>WildGuard</title><style>
+body{margin:0;font:16px/1.5 system-ui,sans-serif;background:#f5f6ef;color:#17261d}
+.top{background:#0d2417;color:#dfe8da;padding:4px 4vw;font-size:13px}.top button{padding:0 8px;margin-left:8px}
+nav{position:sticky;top:0;background:#fff;border-bottom:4px solid #d69a2d;padding:10px 4vw;display:flex;gap:8px;flex-wrap:wrap;z-index:2}nav b{margin-right:auto;font-size:1.35rem;color:#155033}
+button,select,input{font:inherit;padding:8px 12px;border-radius:6px;border:1px solid #9db3a2;background:#fff;color:#17261d}button{cursor:pointer}button.on,.go{background:#155033;color:#fff}
+section{padding:24px 4vw;display:none}section.on{display:block;animation:in .4s}@keyframes in{from{opacity:0;transform:translateY(10px)}}
+.hero{background:linear-gradient(120deg,#0d2417,#2e6b45);color:#fff;border-radius:14px;padding:6vw}.hero h1{font-size:clamp(2rem,5vw,3.6rem);margin:0;line-height:1.1}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:16px;margin-top:16px}
+.card{background:#fff;border:1px solid #d3ddcf;border-radius:10px;padding:14px}.card:hover{box-shadow:0 6px 18px #0002}
+.id{border-top:6px solid #155033}img,video,canvas{max-width:100%;border-radius:8px}.wrap{position:relative;display:inline-block;cursor:crosshair}.dot{position:absolute;width:22px;height:22px;margin:-14px;border:3px solid #ff8a00;border-radius:50%}
+#msg{position:fixed;bottom:12px;left:12px;background:#17261d;color:#fff;padding:10px 16px;border-radius:8px;display:none;z-index:3}
+</style></head><body>
+<div class="top">Student prototype. Not a government website.<button onclick="document.body.style.zoom=1.15">A+</button><button onclick="document.body.style.zoom=1">A</button></div>
+<nav><b>WildGuard</b></nav>
+<section id="Home"><div class="hero"><h1>Every animal has a story.<br>We keep it together.</h1><p>Capture a photo, identify the species and the individual, and follow its visible health over time.</p><button onclick="show('Capture')">Start identifying</button></div>
+<div class="grid" id="stats"></div><div class="grid"><div class="card"><h3>1. Capture</h3>Upload a camera-trap photo or use a camera.</div><div class="card"><h3>2. Identify</h3>AI suggests the species, then compares the animal with earlier sightings.</div><div class="card"><h3>3. Monitor</h3>Compare sightings, mark what you see and send it for expert review.</div></div></section>
+<section id="Capture"><h2>Capture and identify</h2><div class="grid"><div class="card">
+<p><input type="file" id="file" accept="image/*"></p><button onclick="camera()">Use camera</button> <button onclick="snap()">Take photo</button><video id="video" autoplay playsinline muted></video>
+<p><button class="go" onclick="guess()">1. Suggest species</button></p><div id="guesses"></div>
+<p><input id="species" placeholder="Confirm species"> <input id="station" placeholder="Camera station"></p><button class="go" onclick="identify()">2. Identify individual</button></div>
+<div class="card"><img id="preview" alt=""><div id="result"></div></div></div></section>
+<section id="Animals"><h2>Wildlife ID cards</h2><div class="grid" id="cards"></div></section>
+<section id="Health"><h2>Health monitoring</h2><p>Pick an animal with two sightings. Orange shows areas that look different. Lighting and pose also cause differences, so a person decides.</p>
+<select id="who" onchange="pick()"></select> <select id="a"></select> <select id="b"></select> <button class="go" onclick="diff()">Check differences</button>
+<div class="grid"><div class="card">How it works: the photos are aligned by matching points, brightness is evened out, then differing areas are tinted.<br><img id="diff" alt=""></div>
+<div class="card">Click the later photo to mark a concern<br><span class="wrap" id="wrap"><img id="later" alt=""><i class="dot" id="dot" hidden></i></span>
+<p><select id="cat"><option>Possible injury</option><option>Body condition</option><option>Skin or coat</option><option>Posture or movement</option></select> <input id="note" placeholder="What do you see?"> <button onclick="save()">Send for review</button></p></div></div>
+<h3>Review list</h3><div class="grid" id="obs"></div></section>
+<section id="Rover"><h2>Rover movement <small>(simulated route, not live telemetry)</small></h2><canvas id="map" width="900" height="480"></canvas><p><button onclick="run=!run">Pause or resume</button> <button onclick="block=!block">Add or remove obstacle</button> <b id="rs"></b></p></section>
+<div id="msg"></div>
+<script>
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';'),code=i=>'WG-'+String(i).padStart(4,'0');
+let all=[],obs=[],mark,photo;
+function say(t){$('msg').textContent=t;$('msg').style.display='block';clearTimeout(say.t);say.t=setTimeout(()=>$('msg').style.display='none',5000)}
+async function api(u,o){const r=await fetch(u,o);if(!r.ok)throw Error((await r.json().catch(()=>({}))).detail||'Something went wrong. Check the server window.');return r}
+function show(n){document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id==n));document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.textContent==n))}
+['Home','Capture','Animals','Health','Rover'].forEach(n=>{const b=document.createElement('button');b.textContent=n;b.onclick=()=>show(n);document.querySelector('nav').appendChild(b)});
+const of=id=>all.filter(s=>s.animal_id==id);
+async function load(){all=await(await api('/api/sightings')).json();obs=await(await api('/api/observations')).json();
+const ids=[...new Set(all.filter(s=>s.animal_id).map(s=>s.animal_id))];
+$('stats').innerHTML=[['Animals',ids.length],['Sightings',all.length],['Identity to review',all.filter(s=>!s.animal_id).length],['Health to review',obs.filter(o=>o.status.startsWith('Needs')).length]].map(x=>`<div class="card"><h1>${x[1]}</h1>${x[0]}</div>`).join('');
+$('cards').innerHTML=ids.map(i=>{const h=of(i),n=obs.filter(o=>h.some(s=>s.id==o.sighting_id)&&o.status!='Closed').length;return`<div class="card id"><img src="${h.at(-1).image}" alt=""><h2>${code(i)}</h2><b>${esc(h[0].species)}</b><br>First seen ${esc(h[0].seen)}<br>Last seen ${esc(h.at(-1).seen)}<br>Station: ${esc(h.at(-1).station||'not recorded')}<br>Sightings: ${h.length}<br>Health: ${n?n+' observation(s) on file':'no observations recorded'}</div>`}).join('')+all.filter(s=>!s.animal_id).map(s=>`<div class="card"><img src="${s.image}" alt=""><h3>Who is this?</h3>${s.candidates.map(c=>`<button onclick="assign(${s.id},${c.animal_id})">Same as ${code(c.animal_id)} (${c.similarity})</button>`).join('')}<button onclick="assign(${s.id},0)">New animal</button></div>`).join('');
+$('who').innerHTML=ids.filter(i=>of(i).length>1).map(i=>`<option value="${i}">${code(i)}</option>`).join('');pick();
+$('obs').innerHTML=obs.map(o=>{const s=all.find(x=>x.id==o.sighting_id)||{};return`<div class="card"><span class="wrap"><img src="${s.image}" alt=""><i class="dot" style="left:${o.x}%;top:${o.y}%"></i></span><br><b>${s.animal_id?code(s.animal_id):''} ${esc(o.category)}</b><br>${esc(o.note)}<br>${o.status} (${o.created})<br>${['Confirmed','Inconclusive','Closed'].map(v=>`<button onclick="review(${o.id},'${v}')">${v}</button>`).join('')}</div>`}).join('')}
+const post=async u=>{await api(u,{method:'POST'});await load()};
+const assign=(s,a)=>post(`/api/sightings/${s}/assign?animal_id=${a}`).catch(e=>say(e.message)),review=(i,v)=>post(`/api/observations/${i}?status=${v}`).catch(e=>say(e.message));
+function pick(){const h=of($('who').value);for(const k of['a','b'])$(k).innerHTML=h.map(s=>`<option value="${s.id}">${esc(s.seen)} #${s.id}</option>`).join('');if(h.length)$('b').value=h.at(-1).id;later()}
+function later(){const s=all.find(x=>x.id==$('b').value);$('later').src=s?s.image:'';$('diff').src='';mark=null;$('dot').hidden=true}$('b').onchange=later;
+async function diff(){try{const r=await api(`/api/compare?a=${$('a').value}&b=${$('b').value}`);$('diff').src=URL.createObjectURL(await r.blob())}catch(e){$('diff').src='';say(e.message)}}
+$('later').onclick=e=>{const r=e.target.getBoundingClientRect();mark=[(e.clientX-r.left)/r.width*100,(e.clientY-r.top)/r.height*100];Object.assign($('dot').style,{left:mark[0]+'%',top:mark[1]+'%'});$('dot').hidden=false};
+function save(){if(!mark||!$('note').value)return say('Mark the photo and write what you see.');post('/api/observations?'+new URLSearchParams({sighting_id:$('b').value,category:$('cat').value,note:$('note').value,x:mark[0],y:mark[1]})).then(()=>say('Sent for expert review.')).catch(e=>say(e.message))}
+function use(f){photo=f;$('preview').src=URL.createObjectURL(f);$('result').innerHTML=$('guesses').innerHTML=''}$('file').onchange=e=>e.target.files[0]&&use(e.target.files[0]);
+async function camera(){try{$('video').srcObject=await navigator.mediaDevices.getUserMedia({video:true})}catch{say('Camera not available or not allowed.')}}
+function snap(){const v=$('video');if(!v.videoWidth)return say('Press Use camera first.');const c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);c.toBlob(b=>use(new File([b],'camera.jpg',{type:'image/jpeg'})),'image/jpeg')}
+function form(){if(!photo)throw Error('Choose or take a photo first.');const f=new FormData();f.append('file',photo);return f}
+async function guess(){try{say('Looking at the photo…');const g=await(await api('/api/species',{method:'POST',body:form()})).json();$('guesses').innerHTML=g.map(x=>`<button onclick="$('species').value='${x.name.replace(/'/g,'')}'">${esc(x.name)} ${Math.round(x.score*100)}%</button>`).join('')}catch(e){say(e.message)}}
+async function identify(){try{const f=form();if(!$('species').value)throw Error('Confirm the species first.');f.append('species',$('species').value);f.append('station',$('station').value);say('Comparing with earlier sightings…');const r=await(await api('/api/analyse',{method:'POST',body:f})).json();$('result').innerHTML=r.map(s=>`<h3>${s.animal_id?code(s.animal_id):'Needs your review (see Animals)'}</h3><p>${s.status}</p><img src="${s.image}" alt="">`).join('');await load()}catch(e){say(e.message)}}
+const way=[[80,80],[450,60],[820,100],[800,400],[430,420],[100,390]],g=$('map').getContext('2d');let p=[80,80],n=1,run=true,block=false;
+function dot(x,y,r,c){g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,7);g.fill()}
+(function tick(){requestAnimationFrame(tick);const t=way[n],d=Math.hypot(t[0]-p[0],t[1]-p[1]),o=[625,80],near=block&&Math.hypot(o[0]-p[0],o[1]-p[1])<45&&n==2;
+if(run&&!near){if(d<3)n=(n+1)%6;else p=[p[0]+(t[0]-p[0])/d*1.6,p[1]+(t[1]-p[1])/d*1.6]}
+g.fillStyle='#4f7d45';g.fillRect(0,0,900,480);g.strokeStyle='#a88a5c';g.lineWidth=28;g.lineJoin='round';g.beginPath();way.forEach(w=>g.lineTo(...w));g.closePath();g.stroke();
+for(let i=0;i<40;i++)dot(170+(i*97)%560,150+(i*61)%190,14,'#2c5a33');if(block)dot(...o,16,'#555');dot(...p,30,'#55e0cc44');dot(...p,13,'#e8a82e');
+$('rs').textContent=near?'Stopped: obstacle ahead':run?'Patrolling':'Paused'})();
+show('Home');load().catch(e=>say(e.message));
+</script></body></html>
